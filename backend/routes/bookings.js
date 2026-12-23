@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
+const { requireAuth, requireAdmin } = require("../middleware/auth");
 
 function fmtISO(val) {
   if (!val) return "";
@@ -60,7 +61,7 @@ async function isRoomAvailable(
 }
 
 // GET /api/bookings
-router.get("/", async (req, res) => {
+router.get("/", requireAdmin, async (req, res) => {
   try {
     const { status, room_id, from, to, limit = 50, offset = 0 } = req.query;
     let conditions = [],
@@ -169,20 +170,14 @@ router.get("/availability", async (req, res) => {
   }
 });
 
-// GET /api/bookings/my
-router.get("/my", async (req, res) => {
+// GET /api/bookings/my — rezervările contului logat
+router.get("/my", requireAuth, async (req, res) => {
   try {
-    const { email } = req.query;
-    if (!email)
-      return res
-        .status(400)
-        .json({ success: false, error: "Parametrul 'email' este obligatoriu" });
-
     const { rows } = await query(
       `SELECT b.*, r.name AS room_name, r.slug AS room_slug
        FROM bookings b JOIN rooms r ON r.id = b.room_id
        WHERE b.guest_email = $1 ORDER BY b.check_in DESC`,
-      [email],
+      [req.user.email],
     );
 
     const normalized = rows.map((b) => ({
@@ -199,7 +194,7 @@ router.get("/my", async (req, res) => {
 });
 
 // GET /api/bookings/:id
-router.get("/:id", async (req, res) => {
+router.get("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const bookingResult = await query(
@@ -522,7 +517,7 @@ router.post("/", async (req, res) => {
 });
 
 // PUT /api/bookings/:id/status
-router.put("/:id/status", async (req, res) => {
+router.put("/:id/status", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { status, reason } = req.body;
@@ -657,7 +652,7 @@ router.put("/:id/status", async (req, res) => {
 });
 
 // PUT /api/bookings/:id/guest
-router.put("/:id/guest", async (req, res) => {
+router.put("/:id/guest", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const guestData = req.body;
@@ -688,8 +683,8 @@ router.put("/:id/guest", async (req, res) => {
   }
 });
 
-// PATCH /api/bookings/:id/status
-router.patch("/:id/status", async (req, res) => {
+// PATCH /api/bookings/:id/status — clientul își poate anula doar rezervarea lui
+router.patch("/:id/status", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -698,10 +693,15 @@ router.patch("/:id/status", async (req, res) => {
     if (!validStatuses.includes(status))
       return res.status(400).json({ success: false, error: "Status invalid" });
 
+    const isAdmin = req.user.role === "admin";
+    if (!isAdmin && status !== "cancelled")
+      return res.status(403).json({ success: false, error: "Acces interzis" });
+
     const { rows } = await query(
       `UPDATE bookings SET status = $1, updated_at = NOW()
-       WHERE id = $2 RETURNING id, booking_ref, guest_name, status`,
-      [status, id],
+       WHERE id = $2 AND ($3 OR guest_email = $4)
+       RETURNING id, booking_ref, guest_name, status`,
+      [status, id, isAdmin, req.user.email],
     );
 
     if (rows.length === 0)
@@ -743,7 +743,7 @@ router.patch("/:id/status", async (req, res) => {
 });
 
 // POST /api/bookings/:id/guest-id
-router.post("/:id/guest-id", async (req, res) => {
+router.post("/:id/guest-id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const {
@@ -810,7 +810,7 @@ router.post("/:id/guest-id", async (req, res) => {
 });
 
 // DELETE /api/bookings/:id
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const check = await query(`SELECT status FROM bookings WHERE id = $1`, [

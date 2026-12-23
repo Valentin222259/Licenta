@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Pencil, Loader2, DollarSign, RefreshCw } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { apiGet } from "@/lib/api";
+import { apiFetch, apiGet } from "@/lib/api";
 import type { ApiResponse, Room } from "@/lib/types";
 import heroImage from "@/assets/hero-mountains.jpg";
 
@@ -11,8 +11,6 @@ const statusLabel: Record<string, string> = {
   inactive: "inactivă",
   maintenance: "mentenanță",
 };
-
-const API = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 const AdminRooms = () => {
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -44,7 +42,7 @@ const AdminRooms = () => {
   const toggleStatus = async (room: Room) => {
     const newStatus = room.status === "active" ? "inactive" : "active";
     try {
-      await fetch(`${API}/api/rooms/${room.id}`, {
+      await apiFetch(`/api/rooms/${room.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
@@ -68,15 +66,11 @@ const AdminRooms = () => {
     }
     setSavingPrice(true);
     try {
-      const res = await fetch(
-        `${API}/api/rooms/${priceModal.room.id}/base-price`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ price: newPrice }),
-        },
-      );
-      if (!res.ok) throw new Error();
+      await apiFetch(`/api/rooms/${priceModal.room.id}/base-price`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ price: newPrice }),
+      });
       toast({ title: `✅ Preț de bază actualizat: ${newPrice} RON` });
       setPriceModal(null);
       await fetchRooms();

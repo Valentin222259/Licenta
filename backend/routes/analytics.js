@@ -15,6 +15,7 @@ require("dotenv").config();
 const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
+const { requireAdmin } = require("../middleware/auth");
 
 // Configurare Azure OpenAI
 const AZURE_ENDPOINT = process.env.AZURE_OPENAI_ENDPOINT;
@@ -149,7 +150,7 @@ const MOCK_OCCUPANCY = [
  *  4. Parsează răspunsul JSON al LLM-ului
  *  5. Returnează agregatul către frontend
  */
-router.post("/sentiment", async (req, res) => {
+router.post("/sentiment", requireAdmin, async (req, res) => {
   try {
     // Pasul 1: Date din DB (cu fallback la mock)
     let reviews;
@@ -264,7 +265,7 @@ Returnează EXACT acest format JSON (fără markdown, calculează scorul real, n
  *  4. LLM returnează factor de ajustare + motivație
  *  5. Returnează recomandarea cu date pentru grafic
  */
-router.get("/smart-pricing", async (req, res) => {
+router.get("/smart-pricing", requireAdmin, async (req, res) => {
   try {
     // Pasul 1: Date ocupare din DB
     let occupancyData;

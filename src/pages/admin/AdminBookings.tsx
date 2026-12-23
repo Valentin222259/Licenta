@@ -376,7 +376,7 @@ const ScannerBuletin = ({
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const r = await fetch(`${API_URL}/api/extract`, {
+      const r = await apiFetchRaw("/api/extract", {
         method: "POST",
         body: fd,
       });
@@ -2124,9 +2124,7 @@ const AdminBookings = () => {
                 onClose={async () => {
                   setScannerOpen(false);
                   await fetchBookings();
-                  const res = await fetch(
-                    `${API_URL}/api/bookings/${selected.id}`,
-                  );
+                  const res = await apiFetchRaw(`/api/bookings/${selected.id}`);
                   const data = await res.json();
                   if (data.success) setSelected(data.data);
                 }}

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { KeyRound, Shield, Eye, EyeOff } from "lucide-react";
-import { useEffect } from "react";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiPost } from "@/lib/api";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -12,47 +11,6 @@ const AdminLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const [stats, setStats] = useState({
-    rezervari: "...",
-    ocupare: "...",
-    rating: "...",
-  });
-
-  useEffect(() => {
-    Promise.allSettled([
-      apiGet<{ total: number }>("/api/bookings?limit=1"),
-      apiGet<{ success: boolean; data: { rating: number }[] }>("/api/reviews"),
-      apiGet<{ success: boolean; data: { stats: { avgOccupancy: number } } }>(
-        "/api/analytics/smart-pricing",
-      ),
-    ]).then(([bookingsRes, reviewsRes, pricingRes]) => {
-      const rezervari =
-        bookingsRes.status === "fulfilled"
-          ? String(bookingsRes.value.total)
-          : "—";
-
-      let rating = "—";
-      if (
-        reviewsRes.status === "fulfilled" &&
-        reviewsRes.value.data.length > 0
-      ) {
-        const avg =
-          reviewsRes.value.data.reduce(
-            (s: number, r: { rating: number }) => s + r.rating,
-            0,
-          ) / reviewsRes.value.data.length;
-        rating = avg.toFixed(1);
-      }
-
-      let ocupare = "—";
-      if (pricingRes.status === "fulfilled") {
-        ocupare = pricingRes.value.data.stats.avgOccupancy + "%";
-      }
-
-      setStats({ rezervari, ocupare, rating });
-    });
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,24 +66,6 @@ const AdminLogin = () => {
             Maramureș Belvedere — gestionează rezervările, camerele și
             analiticile pensiunii.
           </p>
-
-          <div className="mt-12 grid grid-cols-3 gap-6 text-center">
-            {[
-              { label: "Rezervări", value: stats.rezervari },
-              { label: "Ocupare", value: stats.ocupare },
-              { label: "Rating", value: stats.rating },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10"
-              >
-                <p className="font-heading text-2xl text-white font-semibold">
-                  {stat.value}
-                </p>
-                <p className="text-white/50 text-xs mt-1">{stat.label}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 

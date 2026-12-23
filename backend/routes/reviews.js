@@ -3,6 +3,7 @@
 const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
+const { requireAdmin } = require("../middleware/auth");
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
 
@@ -26,7 +27,7 @@ router.get("/", async (req, res) => {
 });
 
 // GET /api/reviews/pending
-router.get("/pending", async (req, res) => {
+router.get("/pending", requireAdmin, async (req, res) => {
   try {
     const { rows } = await query(
       `SELECT rv.id, rv.guest_name, rv.rating, rv.text, rv.created_at,
@@ -216,7 +217,7 @@ router.post("/", async (req, res) => {
 });
 
 // PATCH /api/reviews/:id/approve
-router.patch("/:id/approve", async (req, res) => {
+router.patch("/:id/approve", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     await query(`UPDATE reviews SET is_visible = true WHERE id = $1`, [id]);
@@ -228,7 +229,7 @@ router.patch("/:id/approve", async (req, res) => {
 });
 
 // PATCH /api/reviews/:id/hide
-router.patch("/:id/hide", async (req, res) => {
+router.patch("/:id/hide", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     await query(`UPDATE reviews SET is_visible = false WHERE id = $1`, [id]);
@@ -240,7 +241,7 @@ router.patch("/:id/hide", async (req, res) => {
 });
 
 // DELETE /api/reviews/:id
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     await query(`DELETE FROM reviews WHERE id = $1`, [id]);

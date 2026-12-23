@@ -12,9 +12,10 @@
 const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
+const { requireAdmin } = require("../middleware/auth");
 
 // Auto-creare tabelă dacă nu există
-router.get("/init", async (req, res) => {
+router.get("/init", requireAdmin, async (req, res) => {
   try {
     await query(`
       CREATE TABLE IF NOT EXISTS site_settings (
@@ -34,7 +35,7 @@ router.get("/init", async (req, res) => {
   }
 });
 
-router.get("/seed", async (req, res) => {
+router.get("/seed", requireAdmin, async (req, res) => {
   try {
     await query(`
       INSERT INTO site_settings (key, value, type, label, group_name, sort_order) VALUES
@@ -130,7 +131,7 @@ router.get("/group/:group", async (req, res) => {
   }
 });
 
-router.get("/seed-general", async (req, res) => {
+router.get("/seed-general", requireAdmin, async (req, res) => {
   try {
     await query(`
       INSERT INTO site_settings (key, value, type, label, group_name, sort_order) VALUES
@@ -148,7 +149,7 @@ router.get("/seed-general", async (req, res) => {
 
 // PATCH /api/settings/:key
 // Actualizează o singură setare — admin only
-router.patch("/:key", async (req, res) => {
+router.patch("/:key", requireAdmin, async (req, res) => {
   try {
     const { key } = req.params;
     const { value } = req.body;
@@ -184,7 +185,7 @@ router.patch("/:key", async (req, res) => {
 // PATCH /api/settings
 // Actualizează mai multe setări simultan — admin only
 // Body: { key1: value1, key2: value2, ... }
-router.patch("/", async (req, res) => {
+router.patch("/", requireAdmin, async (req, res) => {
   try {
     const updates = req.body;
     if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
@@ -233,7 +234,7 @@ router.patch("/", async (req, res) => {
   }
 });
 
-router.get("/run-migration", async (req, res) => {
+router.get("/run-migration", requireAdmin, async (req, res) => {
   try {
     await query(
       `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS guest_data JSONB DEFAULT NULL`,

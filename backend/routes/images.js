@@ -8,6 +8,7 @@ const {
   MAX_FILE_SIZE,
 } = require("../config/s3");
 const { query } = require("../config/db");
+const { requireAdmin } = require("../middleware/auth");
 
 // Multer: memoryStorage (NU salvăm pe disc)
 // Buffer-ul merge direct în S3. Zero fișiere temporare.
@@ -21,6 +22,9 @@ const upload = multer({
     cb(null, true);
   },
 });
+
+// Întâi verificăm că e admin, abia apoi primim fișierul
+const adminUpload = [requireAdmin, upload.single("image")];
 
 // GET /api/images
 // Returnează imaginile filtrate după categorie și/sau cameră
@@ -64,7 +68,7 @@ router.get("/", async (req, res) => {
 
 // POST /api/images/room/:roomId
 // Upload imagine pentru o cameră specifică → S3 → URL salvat în DB
-router.post("/room/:roomId", upload.single("image"), async (req, res) => {
+router.post("/room/:roomId", adminUpload, async (req, res) => {
   try {
     const { roomId } = req.params;
     const { caption, is_primary = false } = req.body;
@@ -138,7 +142,7 @@ router.post("/room/:roomId", upload.single("image"), async (req, res) => {
 
 // POST /api/images/hero
 // Upload imagine hero (banner principal de pe homepage)
-router.post("/hero", upload.single("image"), async (req, res) => {
+router.post("/hero", adminUpload, async (req, res) => {
   try {
     const { caption } = req.body;
 
@@ -174,7 +178,7 @@ router.post("/hero", upload.single("image"), async (req, res) => {
 
 // POST /api/images/facility
 // Upload imagine facilitate (jacuzzi, biciclete, etc.)
-router.post("/facility", upload.single("image"), async (req, res) => {
+router.post("/facility", adminUpload, async (req, res) => {
   try {
     const { caption } = req.body;
 
@@ -207,7 +211,7 @@ router.post("/facility", upload.single("image"), async (req, res) => {
   }
 });
 
-router.post("/about", upload.single("image"), async (req, res) => {
+router.post("/about", adminUpload, async (req, res) => {
   try {
     const { caption } = req.body;
 
@@ -243,7 +247,7 @@ router.post("/about", upload.single("image"), async (req, res) => {
 
 // PATCH /api/images/:id/primary
 // Setează o imagine ca primară pentru camera ei
-router.patch("/:id/primary", async (req, res) => {
+router.patch("/:id/primary", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -288,7 +292,7 @@ router.patch("/:id/primary", async (req, res) => {
 
 // DELETE /api/images/:id
 // Șterge imaginea din S3 ȘI din DB
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

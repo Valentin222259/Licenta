@@ -32,4 +32,15 @@ function requireAdmin(req, res, next) {
   });
 }
 
-module.exports = { requireAuth, requireAdmin, JWT_SECRET };
+// Pentru rutele publice care îi dau adminului mai multe date (chatbot-ul)
+function isAdminRequest(req) {
+  const header = req.headers.authorization;
+  if (!header?.startsWith("Bearer ")) return false;
+  try {
+    return jwt.verify(header.split(" ")[1], JWT_SECRET).role === "admin";
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { requireAuth, requireAdmin, isAdminRequest, JWT_SECRET };

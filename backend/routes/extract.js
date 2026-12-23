@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const router = express.Router();
+const { requireAdmin } = require("../middleware/auth");
 const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
@@ -73,7 +74,7 @@ async function generateContentWithRetry(prompt, imagePart, maxRetries = 3) {
 // POST /api/extract
 // Primește: form-data cu câmpul "file" (imagine buletin)
 // Returnează: JSON cu datele extrase din cartea de identitate
-router.post("/", upload.single("file"), async (req, res) => {
+router.post("/", requireAdmin, upload.single("file"), async (req, res) => {
   let tempFilePath = null;
 
   try {

@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
+const { requireAdmin, isAdminRequest } = require("../middleware/auth");
 
 // Inițializare Azure OpenAI
 const AZURE_ENDPOINT = process.env.AZURE_OPENAI_ENDPOINT;
@@ -69,7 +70,7 @@ async function callAzureWithRetry(messages, maxTokens = 1000, maxRetries = 3) {
 }
 
 // GET /api/ai/smart-pricing
-router.get("/smart-pricing", async (req, res) => {
+router.get("/smart-pricing", requireAdmin, async (req, res) => {
   try {
     const statsResult = await query(`
       SELECT
@@ -216,7 +217,7 @@ Returnează EXACT acest JSON (fără nimic altceva):
 });
 
 // POST /api/ai/sentiment
-router.post("/sentiment", async (req, res) => {
+router.post("/sentiment", requireAdmin, async (req, res) => {
   try {
     const reviewsResult = await query(`
       SELECT rv.id, rv.guest_name, rv.rating, rv.text, rv.created_at, r.name AS room_name
@@ -321,7 +322,7 @@ Returnează EXACT această structură JSON (înlocuiește valorile exemplu cu an
 });
 
 // POST /api/ai/generate-description
-router.post("/generate-description", async (req, res) => {
+router.post("/generate-description", requireAdmin, async (req, res) => {
   if (!azureReady) {
     return res
       .status(503)
@@ -431,9 +432,11 @@ router.post("/chat", async (req, res) => {
   try {
     const {
       messages = [], // istoricul conversației de la frontend
-      isAdmin = false, // mod admin — răspunsuri cu date din DB
       lang = "ro", // limba detectată de frontend
     } = req.body;
+
+    // Modul admin (date din DB) cere token de admin, nu doar un câmp din body
+    const isAdmin = Boolean(req.body.isAdmin) && isAdminRequest(req);
 
     // Pasul 1: Validare input
     if (!Array.isArray(messages) || messages.length === 0) {

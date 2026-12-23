@@ -4,6 +4,7 @@
 const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
+const { requireAdmin } = require("../middleware/auth");
 
 function fmtDate(val) {
   if (!val) return "";
@@ -18,8 +19,8 @@ function fmtDate(val) {
 
 // GET /api/blocked
 // Returnează toate perioadele blocate active (viitoare + curente)
-// Folosit de: admin (lista) + calendar client (disponibilitate)
-router.get("/", async (req, res) => {
+// Folosit de: admin (lista). Calendarul public folosește /api/bookings/availability
+router.get("/", requireAdmin, async (req, res) => {
   try {
     const { room_id, from, to } = req.query;
     let conditions = ["bp.end_date >= CURRENT_DATE"];
@@ -116,7 +117,7 @@ router.get("/availability/:room_id", async (req, res) => {
 // POST /api/blocked
 // Crează o perioadă blocată
 // Body: { room_id?, reason, reason_note?, start_date, end_date, all_rooms }
-router.post("/", async (req, res) => {
+router.post("/", requireAdmin, async (req, res) => {
   try {
     const {
       room_id = null,
@@ -199,7 +200,7 @@ router.post("/", async (req, res) => {
 
 // DELETE /api/blocked/:id
 // Deblochează o perioadă (șterge rândul)
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

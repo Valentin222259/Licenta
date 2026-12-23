@@ -43,7 +43,7 @@ import {
   Zap,
   ArrowUp,
 } from "lucide-react";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiFetch, apiGet, apiPost } from "@/lib/api";
 
 // Tipuri TypeScript
 
@@ -152,18 +152,10 @@ const AdminAnalytics = () => {
     if (!pricing) return;
     setApplying(true);
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_API_URL || "http://localhost:3001"}/api/rooms/pricing/apply`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            multiplier: pricing.recommendation.price_multiplier,
-          }),
-        },
+      const data = await apiPost<{ updatedRooms: number }>(
+        "/api/rooms/pricing/apply",
+        { multiplier: pricing.recommendation.price_multiplier },
       );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
       toast({
         title: "✅ Prețuri actualizate",
         description: `${data.updatedRooms} camere actualizate cu succes`,
@@ -690,11 +682,9 @@ const AdminAnalytics = () => {
                       size="sm"
                       onClick={async () => {
                         try {
-                          const res = await fetch(
-                            `${import.meta.env.VITE_API_URL || "http://localhost:3001"}/api/rooms/pricing/reset`,
-                            { method: "POST" },
-                          );
-                          if (!res.ok) throw new Error();
+                          await apiFetch("/api/rooms/pricing/reset", {
+                            method: "POST",
+                          });
                           toast({
                             title: "✅ Prețuri resetate la valorile de bază",
                           });

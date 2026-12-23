@@ -10,7 +10,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { apiGet } from "@/lib/api";
+import { apiFetch, apiGet } from "@/lib/api";
 
 interface Review {
   id: string;
@@ -21,17 +21,6 @@ interface Review {
   room_name: string | null;
   is_visible: boolean;
 }
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
-
-const apiFetch = (path: string, options?: RequestInit) =>
-  fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options?.headers,
-    },
-  });
 
 const StarDisplay = ({ rating }: { rating: number }) => (
   <div className="flex gap-0.5">

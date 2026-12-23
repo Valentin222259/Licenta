@@ -58,7 +58,7 @@ export function useMyBookings(email: string | null) {
       setLoading(false);
       return;
     }
-    apiGet<ApiResponse<Booking[]>>(`/api/bookings/my?email=${email}`)
+    apiGet<ApiResponse<Booking[]>>("/api/bookings/my")
       .then((res) => setBookings(res.data))
       .catch(() => setBookings([]))
       .finally(() => setLoading(false));

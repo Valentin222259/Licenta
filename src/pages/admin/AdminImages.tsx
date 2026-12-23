@@ -15,7 +15,7 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { apiGet } from "@/lib/api";
+import { apiFetch as authFetch, apiGet } from "@/lib/api";
 import type { ApiResponse, Room } from "@/lib/types";
 import {
   Bike,
@@ -57,9 +57,8 @@ const FACILITIES = [
   { key: "events", label: "Sală Evenimente", icon: CalendarRange },
 ];
 
-// Proxy Vite
 const apiFetch = (path: string, options?: RequestInit) =>
-  fetch(`/api${path}`, options);
+  authFetch(`/api${path}`, options);
 
 // Config tab-uri
 const TABS: {

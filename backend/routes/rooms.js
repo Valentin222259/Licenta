@@ -5,6 +5,7 @@
 const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
+const { requireAdmin } = require("../middleware/auth");
 
 // Helper: alege valoarea corectă în funcție de limbă
 function pick(roVal, enVal, lang) {
@@ -71,7 +72,7 @@ ORDER BY r.sort_order ASC, r.created_at ASC
 });
 
 // GET /api/rooms/admin
-router.get("/admin", async (req, res) => {
+router.get("/admin", requireAdmin, async (req, res) => {
   try {
     const { rows } = await query(`
       SELECT
@@ -152,7 +153,7 @@ router.get("/:slug", async (req, res) => {
 });
 
 // POST /api/rooms
-router.post("/", async (req, res) => {
+router.post("/", requireAdmin, async (req, res) => {
   try {
     const {
       slug,
@@ -218,7 +219,7 @@ router.post("/", async (req, res) => {
 });
 
 // PUT /api/rooms/:id
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const {
@@ -284,7 +285,7 @@ router.put("/:id", async (req, res) => {
 });
 
 // DELETE /api/rooms/:id
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -309,7 +310,7 @@ router.delete("/:id", async (req, res) => {
 });
 
 // POST /api/pricing/apply
-router.post("/pricing/apply", async (req, res) => {
+router.post("/pricing/apply", requireAdmin, async (req, res) => {
   try {
     const multiplier = parseFloat(req.body.multiplier);
     if (isNaN(multiplier) || multiplier <= 0 || multiplier > 3) {
@@ -347,7 +348,7 @@ router.post("/pricing/apply", async (req, res) => {
 });
 
 // PUT /api/rooms/:id/base-price
-router.put("/:id/base-price", async (req, res) => {
+router.put("/:id/base-price", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const price = parseInt(req.body.price);
@@ -377,7 +378,7 @@ router.put("/:id/base-price", async (req, res) => {
 });
 
 // POST /api/rooms/pricing/reset
-router.post("/pricing/reset", async (req, res) => {
+router.post("/pricing/reset", requireAdmin, async (req, res) => {
   try {
     const { rowCount } = await query(
       `UPDATE rooms SET smart_multiplier = 1.0, updated_at = NOW()
