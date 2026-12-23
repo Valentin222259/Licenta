@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { query } = require("../config/db");
+const { query, pool } = require("../config/db");
 const { requireAuth, requireAdmin } = require("../middleware/auth");
 const { sendReviewRequestOnce } = require("../services/reviewRequest");
 
@@ -15,9 +15,9 @@ function fmtISO(val) {
   return String(val).substring(0, 10);
 }
 
-async function generateBookingRef() {
+async function generateBookingRef(client) {
   const year = new Date().getFullYear();
-  const result = await query(
+  const result = await client.query(
     `SELECT MAX(CAST(SPLIT_PART(booking_ref, '-', 3) AS INTEGER)) as max_seq
      FROM bookings
      WHERE booking_ref LIKE $1`,
@@ -28,30 +28,20 @@ async function generateBookingRef() {
   return `BLV-${year}-${seq}`;
 }
 
-async function isRoomAvailable(
-  roomId,
-  checkIn,
-  checkOut,
-  excludeBookingId = null,
-) {
+async function isRoomAvailable(client, roomId, checkIn, checkOut) {
   // Verifică rezervări existente
-  let sql = `
-    SELECT COUNT(*) as count FROM bookings
-    WHERE room_id = $1
-      AND status NOT IN ('cancelled', 'finished')
-      AND check_in < $3 AND check_out > $2
-  `;
-  const params = [roomId, checkIn, checkOut];
-  if (excludeBookingId) {
-    sql += ` AND id != $4`;
-    params.push(excludeBookingId);
-  }
-  const result = await query(sql, params);
+  const result = await client.query(
+    `SELECT COUNT(*) as count FROM bookings
+     WHERE room_id = $1
+       AND status NOT IN ('cancelled', 'finished')
+       AND check_in < $3 AND check_out > $2`,
+    [roomId, checkIn, checkOut],
+  );
   if (parseInt(result.rows[0].count) > 0) return false;
 
   // Verifică perioade blocate (reparații/concediu)
   // Pentru blocări, end_date e inclusiv → check_in < end_date + 1 zi
-  const blocked = await query(
+  const blocked = await client.query(
     `SELECT COUNT(*) as count FROM blocked_periods
      WHERE (room_id = $1 OR all_rooms = TRUE)
        AND start_date <= $3::date
@@ -318,13 +308,6 @@ router.post("/", async (req, res) => {
         error: `Camera acceptă maxim ${totalGuests} oaspeți cu ${extraBeds} pat(uri) suplimentar(e)`,
       });
 
-    const available = await isRoomAvailable(room_id, check_in, check_out);
-    if (!available)
-      return res.status(409).json({
-        success: false,
-        error: "Camera nu este disponibilă în perioada selectată",
-      });
-
     const nights = Math.ceil(
       (checkOutDate - checkInDate) / (1000 * 60 * 60 * 24),
     );
@@ -396,49 +379,73 @@ router.post("/", async (req, res) => {
       effectiveRemainingAmount = total_price;
     }
 
-    const booking_ref = await generateBookingRef();
+    // Verificăm și salvăm într-o singură tranzacție
+    let booking;
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Cât timp o rezervare se salvează, următoarea așteaptă aici. Altfel, două
+      // cereri venite în aceeași clipă ar trece amândouă de verificare.
+      await client.query("LOCK TABLE bookings IN SHARE ROW EXCLUSIVE MODE");
 
-    const { rows } = await query(
-      `INSERT INTO bookings
-        (booking_ref, user_id, room_id, guest_name, guest_email, guest_phone,
-         check_in, check_out, guests, total_price, status, source, special_requests,
-         payment_split, stripe_amount, remaining_amount,
-         needs_invoice, company_name, company_cui, company_reg_no, company_address,
-         extras_json, extras_price, preferred_language, payment_method)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
-       RETURNING *`,
-      [
-        booking_ref,
-        user_id || null,
-        room_id,
-        guest_name,
-        guest_email,
-        guest_phone || null,
-        check_in,
-        check_out,
-        guests,
-        total_price,
-        "pending",
-        source,
-        special_requests || null,
-        effectiveSplit,
-        effectiveStripeAmount,
-        effectiveRemainingAmount,
-        needs_invoice ? true : false,
-        needs_invoice ? company_name : null,
-        needs_invoice ? company_cui : null,
-        needs_invoice ? company_reg_no : null,
-        needs_invoice ? company_address : null,
-        extrasJson ? JSON.stringify(extrasJson) : null,
-        extrasPrice,
-        preferred_language || "ro",
-        payment_method,
-      ],
-    );
+      if (!(await isRoomAvailable(client, room_id, check_in, check_out))) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({
+          success: false,
+          error: "Camera nu este disponibilă în perioada selectată",
+        });
+      }
 
-    const booking = rows[0];
+      const booking_ref = await generateBookingRef(client);
+
+      const { rows } = await client.query(
+        `INSERT INTO bookings
+          (booking_ref, user_id, room_id, guest_name, guest_email, guest_phone,
+           check_in, check_out, guests, total_price, status, source, special_requests,
+           payment_split, stripe_amount, remaining_amount,
+           needs_invoice, company_name, company_cui, company_reg_no, company_address,
+           extras_json, extras_price, preferred_language, payment_method)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
+         RETURNING *`,
+        [
+          booking_ref,
+          user_id || null,
+          room_id,
+          guest_name,
+          guest_email,
+          guest_phone || null,
+          check_in,
+          check_out,
+          guests,
+          total_price,
+          "pending",
+          source,
+          special_requests || null,
+          effectiveSplit,
+          effectiveStripeAmount,
+          effectiveRemainingAmount,
+          needs_invoice ? true : false,
+          needs_invoice ? company_name : null,
+          needs_invoice ? company_cui : null,
+          needs_invoice ? company_reg_no : null,
+          needs_invoice ? company_address : null,
+          extrasJson ? JSON.stringify(extrasJson) : null,
+          extrasPrice,
+          preferred_language || "ro",
+          payment_method,
+        ],
+      );
+      booking = rows[0];
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
+
     console.log(
-      `✅ Rezervare: ${booking_ref} | ${guest_name} | ${nights} nopți | cameră: ${room_price} RON | extras: ${extrasPrice} RON | total: ${total_price} RON`,
+      `✅ Rezervare: ${booking.booking_ref} | ${guest_name} | ${nights} nopți | cameră: ${room_price} RON | extras: ${extrasPrice} RON | total: ${total_price} RON`,
     );
 
     if (payment_method === "bank_transfer" || payment_method === "reception") {
@@ -461,7 +468,7 @@ router.post("/", async (req, res) => {
           roomPrice: room_price,
           extrasPrice,
           totalPrice: total_price,
-          bookingRef: booking_ref,
+          bookingRef: booking.booking_ref,
           extras: extrasJson,
           needsInvoice: needs_invoice,
           companyName: needs_invoice ? company_name : null,

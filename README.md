@@ -73,7 +73,7 @@ There are 16 email templates: 11 for guests, in Romanian and English, and 5 for 
 
 ## Architecture
 
-The React app talks to the Express backend through a REST API. The backend checks the login, holds the booking rules and calls Azure OpenAI, Gemini and Stripe. PostgreSQL stores users, rooms, bookings and reviews. Amazon S3 stores the photos.
+The React app talks to the Express backend through a REST API. The backend checks the login, holds the booking rules and calls Azure OpenAI, Gemini and Stripe. A booking is checked and saved in one transaction, so two guests cannot book the same room at the same moment. PostgreSQL stores users, rooms, bookings and reviews. Amazon S3 stores the photos.
 
 ## Run it locally
 
