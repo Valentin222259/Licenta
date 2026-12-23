@@ -19,6 +19,7 @@ import { toast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { useMyBookings } from "@/lib/hooks";
 import { apiGet, apiPatch } from "@/lib/api";
+import { toLocalDate } from "@/lib/utils";
 
 type TabType = "bookings" | "profile" | "security";
 
@@ -68,7 +69,7 @@ const Account = () => {
     }
   }, [navigate]);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = toLocalDate(new Date());
   const confirmedBookings = bookings.filter(
     (b) => b.status === "confirmed" || b.status === "finished",
   );

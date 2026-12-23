@@ -16,11 +16,14 @@ import { useTranslation } from "react-i18next";
 import { useRooms } from "@/lib/hooks";
 import { useSettings } from "@/lib/useSettings";
 import { apiPost, apiGet } from "@/lib/api";
+import { toLocalDate } from "@/lib/utils";
 import heroImage from "@/assets/hero-mountains.jpg";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 
 import { DayPicker } from "react-day-picker";
+import { enUS } from "react-day-picker/locale/en-US";
+import { ro } from "react-day-picker/locale/ro";
 import "react-day-picker/dist/style.css";
 
 type PaymentMethod = "card" | "bank_transfer" | "reception";
@@ -104,7 +107,7 @@ const Booking = () => {
   const update = (field: string, value: string | number) =>
     setForm((f) => ({ ...f, [field]: value }));
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = toLocalDate(new Date());
 
   const todayDate = new Date();
   todayDate.setHours(0, 0, 0, 0);
@@ -116,8 +119,8 @@ const Booking = () => {
     occupiedPeriods
       .filter((p) => String(p.room_id) === String(room.id))
       .forEach((p) => {
-        const start = new Date(p.check_in);
-        const end = new Date(p.check_out);
+        const start = new Date(`${p.check_in}T00:00`);
+        const end = new Date(`${p.check_out}T00:00`);
         const cur = new Date(start);
         while (cur < end) {
           disabled.push(new Date(cur));
@@ -131,8 +134,8 @@ const Booking = () => {
   const handleRangeSelect = (range: { from?: Date; to?: Date } | undefined) => {
     const r = range || {};
     setDateRange(r);
-    update("checkIn", r.from ? r.from.toISOString().split("T")[0] : "");
-    update("checkOut", r.to ? r.to.toISOString().split("T")[0] : "");
+    update("checkIn", r.from ? toLocalDate(r.from) : "");
+    update("checkOut", r.to ? toLocalDate(r.to) : "");
   };
 
   const dateErrors = useMemo(() => {
@@ -173,10 +176,10 @@ const Booking = () => {
     )
       return [];
     const days: string[] = [];
-    const current = new Date(form.checkIn);
-    const end = new Date(form.checkOut);
+    const current = new Date(`${form.checkIn}T00:00`);
+    const end = new Date(`${form.checkOut}T00:00`);
     while (current <= end) {
-      days.push(current.toISOString().split("T")[0]);
+      days.push(toLocalDate(current));
       current.setDate(current.getDate() + 1);
     }
     return days;
@@ -415,6 +418,7 @@ const Booking = () => {
               <div className="rounded-xl border border-border bg-muted/20 p-3 flex justify-center">
                 <DayPicker
                   mode="range"
+                  locale={i18n.language?.startsWith("en") ? enUS : ro}
                   selected={
                     dateRange.from
                       ? { from: dateRange.from, to: dateRange.to }

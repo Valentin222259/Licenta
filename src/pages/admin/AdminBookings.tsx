@@ -28,6 +28,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api";
+import { toLocalDate } from "@/lib/utils";
 import type { ApiResponse, Booking, Room } from "@/lib/types";
 import { toast } from "@/hooks/use-toast";
 
@@ -1054,7 +1055,7 @@ const ManualBookingModal = ({
   const [tab, setTab] = useState<ModalTab>("booking");
   const [calendarKey, setCalendarKey] = useState(0);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = toLocalDate(new Date());
   const [form, setForm] = useState({
     room_id: "",
     guest_name: "",

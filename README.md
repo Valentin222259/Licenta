@@ -10,13 +10,23 @@ The idea came from home: my family's guesthouse, Maramureș Belvedere, still kep
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Amplify%20%7C%20EB%20%7C%20RDS%20%7C%20S3-FF9900?logo=amazonaws&logoColor=white)
 
+## Screenshots
+
+Taken from a local run, with demo data.
+
+|                           Home page                           |                           Booking with extras                           |
+| :-----------------------------------------------------------: | :---------------------------------------------------------------------: |
+|                  ![Home page](docs/home.jpg)                  |    ![Booking page with calendar, extras and total](docs/booking.png)    |
+|                   **Availability calendar**                   |                           **Admin dashboard**                           |
+| ![Availability calendar for each room](docs/availability.png) | ![Admin dashboard with revenue and recent bookings](docs/dashboard.png) |
+
 ## Features
 
 ### For guests
 
 - Availability calendar for every room
 - Booking with extras (breakfast, dinner, extra bed, hot tub); the total updates with every choice
-- Payment by card through Stripe, by bank transfer or at reception
+- Payment by card through Stripe, in full or with a 30% advance, or by bank transfer
 - Account with email and password or with Google, where guests see and cancel their own bookings
 - Chatbot for questions about the guesthouse and about booking
 - Website and emails in Romanian and English
@@ -24,10 +34,11 @@ The idea came from home: my family's guesthouse, Maramureș Belvedere, still kep
 ### For the admin
 
 - Dashboard with revenue, active rooms, confirmed and pending bookings
-- Bookings: confirm, cancel or finish them, add one by hand, block a period
+- Bookings: confirm or cancel them, add one by hand, block rooms for a period
 - Rooms: turn a room on or off, change its price, upload photos
 - Reviews: approve, hide or delete them
 - Check-in form filled in from a scanned ID, with PDF export
+- Settings: prices of the extras and the texts on the website
 
 ## AI features
 

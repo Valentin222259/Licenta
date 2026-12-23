@@ -161,16 +161,11 @@ function startReminderJob() {
       );
 
       try {
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toISOString().split("T")[0];
-
         const { rows: toFinish } = await query(
           `SELECT b.id, b.guest_name, b.booking_ref
            FROM bookings b
            WHERE b.status = 'confirmed'
-           AND b.check_out::date <= $1`,
-          [yesterdayStr],
+           AND b.check_out::date < (NOW() AT TIME ZONE 'Europe/Bucharest')::date`,
         );
 
         if (toFinish.length === 0) {
