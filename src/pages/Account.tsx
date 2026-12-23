@@ -70,7 +70,7 @@ const Account = () => {
 
   const today = new Date().toISOString().split("T")[0];
   const confirmedBookings = bookings.filter(
-    (b) => b.status === "confirmed" || b.status === "completed",
+    (b) => b.status === "confirmed" || b.status === "finished",
   );
   const totalSpent = confirmedBookings.reduce((s, b) => s + b.total_price, 0);
   const upcomingBookings = bookings.filter(
@@ -80,7 +80,7 @@ const Account = () => {
   );
   const pastBookings = bookings.filter(
     (b) =>
-      b.status === "completed" ||
+      b.status === "finished" ||
       b.status === "cancelled" ||
       b.check_out < today,
   );
@@ -103,7 +103,7 @@ const Account = () => {
       border: "border-amber-200",
       dot: "bg-amber-500",
     },
-    completed: {
+    finished: {
       label: t("account.statusCompleted"),
       bg: "bg-slate-50",
       text: "text-slate-500",

@@ -68,7 +68,7 @@ const AdminDashboard = () => {
         setBookings(recent);
         setStats({
           total_revenue: all
-            .filter((b) => b.status === "confirmed" || b.status === "completed")
+            .filter((b) => b.status === "confirmed" || b.status === "finished")
             .reduce((sum, b) => sum + b.total_price, 0),
           confirmed_bookings: all.filter((b) => b.status === "confirmed")
             .length,

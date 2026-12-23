@@ -17,6 +17,10 @@ const express = require("express");
 const router = express.Router();
 const { query, pool } = require("../config/db");
 const emailServices = require("../services/email");
+const {
+  expireUnpaidBookings,
+  EXPIRE_AFTER_DAYS,
+} = require("../jobs/expireBookingsJob");
 
 const TEST_CLIENT_EMAIL = "ardeleanvalentin490@yahoo.com";
 const ADMIN_EMAIL = "ardeleanvalentin737@yahoo.com";
@@ -516,12 +520,12 @@ router.get("/seed/jobs", async (req, res) => {
             `INSERT INTO bookings (
               booking_ref, room_id, guest_name, guest_email, guest_phone,
               check_in, check_out, guests, total_price, status, source,
-              payment_split, stripe_amount, remaining_amount, preferred_language,
+              payment_method, payment_split, remaining_amount, preferred_language,
               created_at
             ) VALUES (
               $1, $2, $3, $4, $5,
               ${b.checkIn}, ${b.checkOut},
-              2, 750, $6, 'website', 'full', 750, 0, $7,
+              2, 750, $6, 'website', 'bank_transfer', 'full', 750, $7,
               ${b.createdAt}
             )`,
             [
@@ -1771,73 +1775,21 @@ router.get("/run/job-finalize", async (req, res) => {
  */
 router.get("/run/job-expire", async (req, res) => {
   try {
-    const EXPIRE_AFTER_DAYS = 3;
-
-    // Uses PostgreSQL CURRENT_TIMESTAMP in Romania timezone
-    const { rows: expired } = await query(
-      `SELECT b.id, b.booking_ref, b.guest_name, b.guest_email,
-              b.check_in::text, b.check_out::text, b.nights, b.total_price,
-              b.preferred_language, r.name AS room_name
-       FROM bookings b JOIN rooms r ON r.id = b.room_id
-       WHERE b.status = 'pending'
-         AND b.created_at < (NOW() + INTERVAL '3 hours') - INTERVAL '3 days'
-         AND b.guest_email IS NOT NULL`,
-    );
-
-    if (expired.length === 0) {
-      return ok(res, {
-        job: "Job 4 - Expire pending bookings",
-        status: "skip",
-        message: `No pending bookings older than ${EXPIRE_AFTER_DAYS} days (Romania time).`,
-        tip: "Run GET /api/test-jobs/seed/jobs first.",
-      });
-    }
-
-    const results = await Promise.allSettled(
-      expired.map(async (b) => {
-        await query(
-          `UPDATE bookings SET status = 'cancelled', updated_at = NOW() WHERE id = $1`,
-          [b.id],
-        );
-        await emailServices.sendBookingExpired(
-          b.guest_email,
-          {
-            guestName: b.guest_name,
-            roomName: b.room_name,
-            checkIn: b.check_in?.substring(0, 10),
-            checkOut: b.check_out?.substring(0, 10),
-            nights: b.nights,
-            totalPrice: b.total_price,
-            bookingRef: b.booking_ref,
-            expireDays: EXPIRE_AFTER_DAYS,
-          },
-          b.preferred_language || "ro",
-        );
-      }),
-    );
-
-    const succeeded = results.filter((r) => r.status === "fulfilled").length;
-
-    if (succeeded > 0) {
-      await emailServices
-        .sendAdminExpiredBookingsAlert(ADMIN_EMAIL, {
-          count: succeeded,
-          bookings: expired,
-          expireDays: EXPIRE_AFTER_DAYS,
-        })
-        .catch((e) => console.error("Admin expire alert failed:", e.message));
-    }
+    // Rulează exact funcția pornită de node-cron, nu o copie a ei
+    const result = await expireUnpaidBookings();
+    if (result.error) throw new Error(result.error);
 
     ok(res, {
-      job: "Job 4 - Expire pending bookings",
-      status: "done",
+      job: "Job 4 - Expire unpaid bank transfers",
+      status: result.cancelled > 0 ? "done" : "skip",
       expireDays: EXPIRE_AFTER_DAYS,
-      cancelled: succeeded,
-      failed: results.filter((r) => r.status === "rejected").length,
-      bookings: expired.map((b) => ({
+      cancelled: result.cancelled,
+      failed: result.failed,
+      bookings: result.bookings.map((b) => ({
         ref: b.booking_ref,
         lang: b.preferred_language,
       })),
+      tip: "Run GET /api/test-jobs/seed/jobs first.",
     });
   } catch (e) {
     err(res, e);
@@ -1893,7 +1845,6 @@ router.get("/preview/reminders", async (req, res) => {
  */
 router.get("/preview/expire", async (req, res) => {
   try {
-    const EXPIRE_AFTER_DAYS = 3;
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - EXPIRE_AFTER_DAYS);
 
@@ -1902,7 +1853,8 @@ router.get("/preview/expire", async (req, res) => {
               b.check_in::text, b.created_at::text, b.total_price,
               b.status, b.preferred_language, r.name AS room_name
        FROM bookings b JOIN rooms r ON r.id = b.room_id
-       WHERE b.status = 'pending' AND b.created_at < $1`,
+       WHERE b.status = 'pending' AND b.payment_method = 'bank_transfer'
+         AND b.created_at < $1`,
       [cutoff.toISOString()],
     );
     ok(res, {

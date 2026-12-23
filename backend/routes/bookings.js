@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { query } = require("../config/db");
 const { requireAuth, requireAdmin } = require("../middleware/auth");
+const { sendReviewRequestOnce } = require("../services/reviewRequest");
 
 function fmtISO(val) {
   if (!val) return "";
@@ -403,8 +404,8 @@ router.post("/", async (req, res) => {
          check_in, check_out, guests, total_price, status, source, special_requests,
          payment_split, stripe_amount, remaining_amount,
          needs_invoice, company_name, company_cui, company_reg_no, company_address,
-         extras_json, extras_price, preferred_language)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+         extras_json, extras_price, preferred_language, payment_method)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
        RETURNING *`,
       [
         booking_ref,
@@ -431,6 +432,7 @@ router.post("/", async (req, res) => {
         extrasJson ? JSON.stringify(extrasJson) : null,
         extrasPrice,
         preferred_language || "ro",
+        payment_method,
       ],
     );
 
@@ -623,21 +625,20 @@ router.put("/:id/status", requireAdmin, async (req, res) => {
         }
 
         if (status === "finished") {
-          emailServices
-            .sendReviewRequest(
-              b.guest_email,
-              {
-                guestName: b.guest_name,
-                roomName: b.room_name,
-                checkIn: fmtISO(b.check_in),
-                checkOut: fmtISO(b.check_out),
-                bookingRef: b.id,
-              },
-              lang,
-            )
-            .catch((err) =>
-              console.error("⚠️ Email recenzie eșuat:", err.message),
-            );
+          sendReviewRequestOnce(
+            b.id,
+            b.guest_email,
+            {
+              guestName: b.guest_name,
+              roomName: b.room_name,
+              checkIn: fmtISO(b.check_in),
+              checkOut: fmtISO(b.check_out),
+              bookingRef: b.id,
+            },
+            lang,
+          ).catch((err) =>
+            console.error("⚠️ Email recenzie eșuat:", err.message),
+          );
         }
       }
     } catch (emailErr) {

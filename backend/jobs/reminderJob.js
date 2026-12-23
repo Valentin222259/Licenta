@@ -2,7 +2,8 @@
 
 const cron = require("node-cron");
 const { query } = require("../config/db");
-const { sendCheckInReminder, sendReviewRequest } = require("../services/email");
+const { sendCheckInReminder } = require("../services/email");
+const { sendReviewRequestOnce } = require("../services/reviewRequest");
 
 function startReminderJob() {
   // JOB 1 — Reminder check-in (zilnic la 10:00)
@@ -105,6 +106,7 @@ function startReminderJob() {
            JOIN rooms r ON r.id = b.room_id
            WHERE b.check_out::date = $1
              AND b.status IN ('confirmed', 'finished')
+             AND b.review_requested_at IS NULL
              AND b.guest_email IS NOT NULL`,
           [todayStr],
         );
@@ -120,7 +122,8 @@ function startReminderJob() {
 
         const results = await Promise.allSettled(
           bookings.map((b) =>
-            sendReviewRequest(
+            sendReviewRequestOnce(
+              b.booking_id,
               b.guest_email,
               {
                 guestName: b.guest_name,

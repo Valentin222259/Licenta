@@ -39,7 +39,7 @@ export interface Booking {
   nights: number;
   guests: number;
   total_price: number;
-  status: "pending" | "confirmed" | "cancelled" | "completed" | "finished";
+  status: "pending" | "confirmed" | "cancelled" | "finished";
   source: string;
   special_requests: string | null;
   created_at: string;

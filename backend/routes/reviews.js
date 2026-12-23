@@ -121,7 +121,7 @@ router.post("/", async (req, res) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const sejurFinalizat =
-      booking.status === "completed" || checkoutDate < today;
+      booking.status === "finished" || checkoutDate < today;
 
     if (!sejurFinalizat) {
       return res.status(400).json({
