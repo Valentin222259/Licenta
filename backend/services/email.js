@@ -687,7 +687,7 @@ async function sendBookingCancellation(clientEmail, d, lang = "ro") {
   // TRADUCEM NUMELE CAMEREI
   const roomNameTrans = translateRoomName(d.roomName, lang);
 
-  // NOU: TRADUCEM MOTIVUL ANULĂRII
+  // TRADUCEM MOTIVUL ANULĂRII
   let reasonTrans = d.reason;
   if (lang === "en" && reasonTrans) {
     const reasonsDict = {

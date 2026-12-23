@@ -9,7 +9,7 @@ interface SettingsRow {
   group_name: string;
 }
 
-// 1. ADAUGĂ DEFAULTS AICI PENTRU A AVEA TEXT ÎNAINTE DE RĂSPUNSUL API-ULUI
+// Texte implicite, afișate până răspunde API-ul
 const DEFAULTS: Record<string, any> = {
   price_breakfast: 50,
   price_dinner: 80,
@@ -19,13 +19,11 @@ const DEFAULTS: Record<string, any> = {
   home_story_p1: "Situată pe dealurile Maramureșului — una dintre ultimele regiuni cu adevărat nespoilate din Europa — Belvedere s-a născut din dragostea pentru acest pământ și tradițiile sale eterne.",
   home_story_p2: "Fiecare detaliu, de la balcoanele sculptate manual la micul dejun cu produse locale, reflectă sufletul Maramureșului.",
   about_story_title: "Povestea Pensiunii",
-  // Adaugă și restul textelor de care ai nevoie...
 };
 
 export function useSettings() {
   const { i18n } = useTranslation();
-  
-  // 2. FOLOSEȘTE DEFAULTS AICI ÎN LOC DE {}
+
   const [rawSettings, setRawSettings] = useState<Record<string, any>>(DEFAULTS);
   const [loading, setLoading] = useState(true);
 

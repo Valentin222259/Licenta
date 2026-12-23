@@ -129,7 +129,6 @@ router.post("/google", async (req, res) => {
 // POST /api/auth/register
 router.post("/register", async (req, res) => {
   try {
-    // 1. AM ADĂUGAT 'lang' AICI:
     const { name, email, phone, password, lang } = req.body;
 
     if (!name || !email || !password) {
@@ -168,7 +167,6 @@ router.post("/register", async (req, res) => {
     const user = rows[0];
 
     // Email bun venit (non-blocking)
-    // 2. AM ADĂUGAT 'lang' AICI:
     sendWelcomeEmail(user.email, user.name, lang).catch((err) =>
       console.error(
         "⚠️  Welcome email eșuat (contul e creat OK):",
@@ -231,7 +229,6 @@ router.post("/change-password", async (req, res) => {
 
   try {
     const decoded = jwt.verify(header.split(" ")[1], JWT_SECRET);
-    // 1. AM ADĂUGAT 'lang' AICI:
     const { current_password, new_password, lang } = req.body;
 
     if (!current_password || !new_password) {
@@ -281,7 +278,6 @@ router.post("/change-password", async (req, res) => {
     );
     if (userResult.rows.length > 0) {
       const { sendPasswordChangedEmail } = require("../services/email");
-      // 2. AM ADĂUGAT 'lang' AICI:
       sendPasswordChangedEmail(
         userResult.rows[0].email,
         userResult.rows[0].name,
@@ -307,7 +303,6 @@ router.delete("/account", async (req, res) => {
 
   try {
     const decoded = jwt.verify(header.split(" ")[1], JWT_SECRET);
-    // 1. AM ADĂUGAT 'lang' AICI:
     const { password, lang } = req.body;
 
     if (!password) {
@@ -342,7 +337,6 @@ router.delete("/account", async (req, res) => {
 
     // Email confirmare ștergere cont
     const { sendAccountDeletedEmail } = require("../services/email");
-    // 2. AM ADĂUGAT 'lang' AICI:
     sendAccountDeletedEmail(decoded.email, decoded.name, lang).catch((err) =>
       console.error("⚠️ Email ștergere cont eșuat:", err.message),
     );

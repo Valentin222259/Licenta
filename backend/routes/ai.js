@@ -515,11 +515,6 @@ ${roomsResult.rows.map((r) => `  - ${r.name}: ${r.price} RON/noapte, capacitate 
     /**
      * Structura mesajelor trimise la Azure OpenAI:
      *  [system_prompt, ...istoricConversatie]
-     *
-     * TODO (dacă schimbi provider-ul):
-     *  - Pentru OpenAI direct: același format, altă URL + cheie
-     *  - Pentru Gemini: convertește la { role: "user"/"model", parts: [{ text }] }
-     *  - Pentru Anthropic Claude: system separat, messages fără role:system
      */
     let replyText;
 

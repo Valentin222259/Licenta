@@ -206,7 +206,6 @@ Returnează EXACT acest format JSON (fără markdown, calculează scorul real, n
 }`;
 
     // Pasul 4: Apel Azure OpenAI
-    // TODO (producție): înlocuiește mock-ul de mai jos cu apelul real
     let aiInsights;
 
     if (azureReady) {

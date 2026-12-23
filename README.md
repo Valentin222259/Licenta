@@ -1,6 +1,8 @@
 # StayFlow
 
-A full-stack reservation and management platform for guesthouses, built as my bachelor's thesis at Universitatea Politehnica Timișoara. It started from a real problem — my family's guesthouse in Maramureș was still tracking bookings on paper — and grew into a production system with a public booking site, an admin dashboard, and four AI-powered modules.
+StayFlow is a booking and management platform for a small guesthouse. I built it for my bachelor's thesis in Systems Engineering at Politehnica University of Timișoara (2026).
+
+The idea came from home: my family's guesthouse, Maramureș Belvedere, still kept its bookings on paper. With StayFlow, guests see which rooms are free, book with extras and pay online. The admin manages bookings, rooms, prices and reviews in one place. Four of the features use AI.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -8,71 +10,65 @@ A full-stack reservation and management platform for guesthouses, built as my ba
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Amplify%20%7C%20EB%20%7C%20RDS%20%7C%20S3-FF9900?logo=amazonaws&logoColor=white)
 
----
+## Features
 
-## Overview
+### For guests
 
-StayFlow covers the full lifecycle of a small hospitality business: guests browse rooms, check live availability, book with add-ons, and pay online; administrators manage rooms, pricing, reservations, reviews, and guest check-in from a single dashboard. On top of the core CRUD system, it integrates AI for pricing, guest support, review analysis, and document processing.
+- Availability calendar for every room
+- Booking with extras (breakfast, dinner, extra bed, hot tub); the total updates with every choice
+- Payment by card through Stripe, by bank transfer or at reception
+- Account with email and password or with Google, where guests see and cancel their own bookings
+- Chatbot for questions about the guesthouse and about booking
+- Website and emails in Romanian and English
 
-## Key Features
+### For the admin
 
-### Guest side
+- Dashboard with revenue, active rooms, confirmed and pending bookings
+- Bookings: confirm, cancel or finish them, add one by hand, block a period
+- Rooms: turn a room on or off, change its price, upload photos
+- Reviews: approve, hide or delete them
+- Check-in form filled in from a scanned ID, with PDF export
 
-- **Room browsing & live availability** — an interactive calendar (react-day-picker) showing which rooms are free for the selected dates.
-- **Booking flow with add-ons** — meals, extra beds, and other extras, with the total recomputed live as options and nights change.
-- **Online payments** — secure checkout through Stripe, with webhook-driven booking confirmation.
-- **Guest chatbot** — an AI assistant that answers questions about the property and the booking process.
-- **Bilingual experience** — the site and all transactional emails are available in two languages.
+## AI features
 
-### Admin side
+| Feature         | Provider      | What it does                                                                                       |
+| --------------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| Guest chatbot   | Azure OpenAI  | Answers questions about the guesthouse and about booking                                           |
+| Smart Pricing   | Azure OpenAI  | Suggests a price change from the occupancy of the next 14 days; the admin decides if it is applied |
+| Review analysis | Azure OpenAI  | Sums up what guests liked and what should be improved                                              |
+| ID scanning     | Google Gemini | Reads the data from a photo of an ID card or passport                                              |
 
-- **Dashboard with live stats** — occupancy, revenue, and demand indicators pulled from real data (no hardcoded values).
-- **Room & pricing management** — activate/deactivate rooms and adjust rates.
-- **Smart Pricing** — a dynamic-pricing engine that applies a demand-based multiplier on top of each room's base price.
-- **Reservation management** — view, confirm, and manage every booking.
-- **Review moderation** — publish, hide, or remove guest reviews.
-- **AI check-in** — scan a guest's ID document and auto-fill the check-in form.
+## Emails and scheduled jobs
 
-## AI Modules
+There are 16 email templates: 11 for guests, in Romanian and English, and 5 for the admin, in Romanian. Most emails are sent right after an action, for example a new booking. Four jobs run every day with node-cron:
 
-| Module               | Provider      | What it does                                                                                                                    |
-| -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Guest chatbot        | Azure OpenAI  | Answers guest questions about the property and bookings                                                                         |
-| Smart Pricing        | Azure OpenAI  | Recommends demand-based price adjustments across rooms                                                                          |
-| Sentiment analysis   | Azure OpenAI  | Summarizes review sentiment and highlights strengths / areas to improve                                                         |
-| ID document scanning | Google Gemini | Extracts identity fields from a scanned document into a universal check-in form, with automatic country/nationality translation |
+| Time  | Job                                                                    |
+| ----- | ---------------------------------------------------------------------- |
+| 01:00 | Marks past stays as finished                                           |
+| 09:00 | Cancels bank transfer bookings that are still unconfirmed after 3 days |
+| 10:00 | Reminds guests who arrive the next day                                 |
+| 12:00 | Asks for a review from guests who leave that day                       |
 
-## Tech Stack
+## Tech stack
 
-**Frontend:** React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui
-**Backend:** Node.js, Express, PostgreSQL
-**AI:** Azure OpenAI, Google Gemini
-**Payments:** Stripe
-**Auth:** Google OAuth
-**Cloud (AWS):** Amplify (frontend hosting), Elastic Beanstalk (backend), RDS (PostgreSQL), S3 (object storage)
-**Quality & CI/CD:** SonarCloud
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui
+- **Backend:** Node.js and Express (JavaScript), PostgreSQL
+- **Login:** bcrypt, JWT, Google Sign-In
+- **AI:** Azure OpenAI, Google Gemini
+- **Payments:** Stripe, with a webhook that confirms the booking
+- **Emails:** Nodemailer, node-cron
+- **Cloud:** AWS Amplify, Elastic Beanstalk, RDS, S3
+- **CI:** GitHub Actions runs a SonarCloud scan on every push
 
 ## Architecture
 
-The system is a classic three-tier setup with external services on the side:
+The React app talks to the Express backend through a REST API. The backend checks the login, holds the booking rules and calls Azure OpenAI, Gemini and Stripe. PostgreSQL stores users, rooms, bookings and reviews. Amazon S3 stores the photos.
 
-- The **React frontend** (hosted on AWS Amplify) talks to the backend over a REST API using HTTPS.
-- The **Node.js / Express backend** (on AWS Elastic Beanstalk) holds the business logic, handles authentication, and orchestrates the AI modules.
-- **PostgreSQL** (AWS RDS) stores reservations, rooms, users, and reviews; **Amazon S3** stores objects such as room photos and generated PDFs.
-- The backend integrates with **Azure OpenAI** and **Google Gemini** for the AI features, **Stripe** for payments, and **Google OAuth** for authentication.
+## Run it locally
 
-## Getting Started
+You need Node.js 20.19 or newer and an empty PostgreSQL database.
 
-> **Note:** the commands and environment variables below are typical defaults. Check them against the actual scripts in your `package.json` and adjust the variable names to match your code.
-
-### Prerequisites
-
-- Node.js 18+ and npm
-- A PostgreSQL database (local or RDS)
-- API keys for Azure OpenAI, Google Gemini, and Stripe
-- Google OAuth credentials
-
-### 1. Clone the repository
+### 1. Get the code
 
 ```bash
 git clone https://github.com/Valentin222259/Licenta.git
@@ -81,90 +77,54 @@ cd Licenta
 
 ### 2. Backend
 
+Create a file named `.env` in the `backend` folder:
+
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/stayflow
+JWT_SECRET=a_long_random_text
+ADMIN_PASSWORD=password_for_the_admin_account
+```
+
+Then run:
+
 ```bash
 cd backend
 npm install
-# create a backend/.env file with the values below
-npm run dev            # or: npm start
-```
-
-Example backend `.env`:
-
-```env
-# Database
-DATABASE_URL=postgresql://user:password@localhost:5432/stayflow
-
-# Auth
-JWT_SECRET=your_jwt_secret
-ADMIN_PASSWORD=choose_a_strong_password
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-
-# Azure OpenAI
-AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
-AZURE_OPENAI_API_KEY=your_azure_openai_key
-
-# Google Gemini
-GEMINI_API_KEY=your_gemini_key
-
-# Stripe
-STRIPE_SECRET_KEY=your_stripe_secret_key
-STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
-
-# AWS S3
-AWS_ACCESS_KEY_ID=your_aws_key
-AWS_SECRET_ACCESS_KEY=your_aws_secret
-AWS_REGION=eu-central-1
-S3_BUCKET_NAME=your_bucket
-```
-
-### 3. Frontend (repository root)
-
-The frontend lives at the **root** of the repository; the backend is the `backend/` subfolder.
-
-```bash
-# from the repository root (the Licenta folder)
-npm install
-# create a .env file in the root with the values below
+npm run db:setup
+npm run seed
 npm run dev
 ```
 
-Example frontend `.env`:
+`db:setup` creates the tables. `seed` adds the rooms and the admin account, and it deletes any existing bookings and accounts, so run it only once. The backend starts on `http://localhost:3001`.
 
-```env
-VITE_API_URL=http://localhost:3000
-VITE_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
-VITE_GOOGLE_CLIENT_ID=your_google_client_id
+### 3. Frontend
+
+In a second terminal, from the `Licenta` folder:
+
+```bash
+npm install
+npm run dev
 ```
 
-The frontend runs on Vite's dev server (default `http://localhost:5173`) and the backend on `http://localhost:3000` (adjust to your setup).
+Open `http://localhost:5173`. The admin panel is at `/admin/login`, with the email `admin@belvedere.ro` and the password from `ADMIN_PASSWORD`.
+
+### 4. Optional keys
+
+The app starts without these. Each group turns on one feature:
+
+| Feature                                 | Variables in `backend/.env`                                                                    |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Chatbot, Smart Pricing, review analysis | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_VERSION` |
+| ID scanning                             | `GEMINI_API_KEY`                                                                               |
+| Card payments                           | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                   |
+| Photo upload                            | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_BUCKET_NAME`                   |
+| Emails, from a Gmail account            | `EMAIL_USER`, `EMAIL_PASS`, `ADMIN_EMAIL`                                                      |
+| Google login                            | `GOOGLE_CLIENT_ID`, and `VITE_GOOGLE_CLIENT_ID` in a `.env` file in the `Licenta` folder       |
+
+Without the Azure keys, the chatbot, Smart Pricing and the review analysis show sample answers.
 
 ## Deployment
 
-The production build was deployed on AWS:
+The app ran on AWS: the frontend on Amplify, the backend on Elastic Beanstalk with HTTPS, the database on RDS and the photos on S3. I shut it down after the thesis to stop the costs, so there is no live demo now.
 
-- **Frontend** → AWS Amplify
-- **Backend** → AWS Elastic Beanstalk (load-balanced, HTTPS via ACM)
-- **Database** → AWS RDS (PostgreSQL)
-- **Storage** → Amazon S3
-
-> **Note:** the production environment has been decommissioned to avoid ongoing cloud costs. The application can be redeployed from this repository at any time.
-
-## Screenshots
-
-You can add a few screenshots here (booking flow, Smart Pricing, AI ID scan, analytics dashboard):
-
-```markdown
-![Booking](docs/booking.png)
-![Smart Pricing](docs/smart-pricing.png)
-![AI ID Scan](docs/id-scan.png)
-![Analytics](docs/analytics.png)
-```
-
-## About
-
-Built as a bachelor's thesis in Systems Engineering at Universitatea Politehnica Timișoara (2026), for a real family business — Maramureș Belvedere.
-
----
-
-_This repository is part of an academic project. Feel free to open an issue if you have questions about the build._
+To deploy it again, also set `FRONTEND_URL` and `DB_SSL=true` in the backend and `VITE_API_URL` in the frontend.

@@ -191,7 +191,7 @@ async function startServer() {
 
   await testConnection();
   checkS3Config();
-  await verifyConnection(); // <- adaugă asta
+  await verifyConnection();
 
   app.listen(PORT, () => {
     console.log(`\nServer pornit pe http://localhost:${PORT}`);
