@@ -96,6 +96,7 @@ DATABASE_URL=postgresql://user:password@localhost:5432/stayflow
 
 # Auth
 JWT_SECRET=your_jwt_secret
+ADMIN_PASSWORD=choose_a_strong_password
 GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_client_secret
 

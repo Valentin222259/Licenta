@@ -5,11 +5,16 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { query } = require("../config/db");
 const { sendWelcomeEmail } = require("../services/email");
+const { JWT_SECRET } = require("../middleware/auth");
 const { OAuth2Client } = require("google-auth-library");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "belvedere-jwt-secret-2025-upt-licenta";
+// Compară parola cu hash-ul din baza de date.
+// Conturile create cu Google nu au parolă, deci nu trec de aici.
+async function checkPassword(password, hash) {
+  if (!hash) return false;
+  return bcrypt.compare(password, hash);
+}
 
 // POST /api/auth/login
 router.post("/login", async (req, res) => {
@@ -37,12 +42,7 @@ router.post("/login", async (req, res) => {
 
     const user = result.rows[0];
 
-    let passwordOk = false;
-    if (user.password?.endsWith("_hashed")) {
-      passwordOk = password === user.password.replace("_hashed", "");
-    } else {
-      passwordOk = await bcrypt.compare(password, user.password);
-    }
+    const passwordOk = await checkPassword(password, user.password);
 
     if (!passwordOk) {
       return res.status(401).json({
@@ -259,12 +259,7 @@ router.post("/change-password", async (req, res) => {
     }
 
     const user = result.rows[0];
-    let passwordOk = false;
-    if (user.password?.endsWith("_hashed")) {
-      passwordOk = current_password === user.password.replace("_hashed", "");
-    } else {
-      passwordOk = await bcrypt.compare(current_password, user.password);
-    }
+    const passwordOk = await checkPassword(current_password, user.password);
 
     if (!passwordOk) {
       return res
@@ -331,12 +326,7 @@ router.delete("/account", async (req, res) => {
     }
 
     const user = result.rows[0];
-    let passwordOk = false;
-    if (user.password?.endsWith("_hashed")) {
-      passwordOk = password === user.password.replace("_hashed", "");
-    } else {
-      passwordOk = await bcrypt.compare(password, user.password);
-    }
+    const passwordOk = await checkPassword(password, user.password);
 
     if (!passwordOk) {
       return res

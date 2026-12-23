@@ -1,4 +1,5 @@
 require("dotenv").config({ path: require("path").join(__dirname, "../.env") });
+const bcrypt = require("bcryptjs");
 const { pool, testConnection } = require("../config/db");
 
 const rooms = [
@@ -174,6 +175,13 @@ const rooms = [
 async function seed() {
   console.log("🌱 Pornesc seed-ul...\n");
 
+  // Verificăm înainte să ștergem ceva din baza de date
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    console.error("❌ Lipsește ADMIN_PASSWORD din backend/.env");
+    process.exit(1);
+  }
+
   const connected = await testConnection();
   if (!connected) {
     console.error("❌ Nu mă pot conecta la DB.");
@@ -215,11 +223,13 @@ async function seed() {
     }
 
     // Admin user
+    const adminHash = await bcrypt.hash(adminPassword, 12);
     await client.query(
       `INSERT INTO users (name, email, password, role)
-       VALUES ('Administrator', 'admin@belvedere.ro', 'admin123_hashed', 'admin')`,
+       VALUES ('Administrator', 'admin@belvedere.ro', $1, 'admin')`,
+      [adminHash],
     );
-    console.log("\n  ✓ Admin: admin@belvedere.ro / admin123");
+    console.log("\n  ✓ Admin: admin@belvedere.ro");
 
     await client.query("COMMIT");
     console.log("\n✅ Seed complet! 8 camere + 1 admin creat.");

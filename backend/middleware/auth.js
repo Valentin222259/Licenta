@@ -1,7 +1,10 @@
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "belvedere-jwt-secret-2025-upt-licenta";
+// Secretul vine doar din .env. Fără el, serverul nu pornește.
+const { JWT_SECRET } = process.env;
+if (!JWT_SECRET) {
+  throw new Error("Lipsește JWT_SECRET din backend/.env");
+}
 
 function requireAuth(req, res, next) {
   const header = req.headers.authorization;
@@ -29,4 +32,4 @@ function requireAdmin(req, res, next) {
   });
 }
 
-module.exports = { requireAuth, requireAdmin };
+module.exports = { requireAuth, requireAdmin, JWT_SECRET };
