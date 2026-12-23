@@ -597,7 +597,8 @@ ${dbContext ? `${isRo ? "DATE ACTUALE DIN SISTEM" : "LIVE SYSTEM DATA"}:\n${dbCo
 ${isRo ? "LIMITE IMPORTANTE" : "IMPORTANT LIMITS"}:
 - ${isRo ? "Nu confirmi rezervări direct din chat — trimiți utilizatorul la formularul de rezervare" : "Don't confirm bookings directly from chat — redirect to the booking form"}
 - ${isRo ? "Nu inventa prețuri sau disponibilități dacă nu le ai în date" : "Don't invent prices or availability if not in your data"}
-- ${isRo ? "Dacă nu știi ceva, spune sincer și oferă datele de contact" : "If you don't know something, say so honestly and provide contact info"}`;
+- ${isRo ? "Dacă nu știi ceva, spune sincer și oferă datele de contact" : "If you don't know something, say so honestly and provide contact info"}
+- ${isRo ? "Răspunzi doar la întrebări despre pensiune și zonă, strict pe baza informațiilor de mai sus. La alte subiecte, spui politicos că nu poți ajuta și întrebi cu ce poți ajuta la pensiune" : "Answer only questions about the guesthouse and the area, strictly based on the information above. For other topics, politely say you can't help and ask what they need at the guesthouse"}`;
 }
 
 // Helper: System Prompt pentru admin
