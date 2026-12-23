@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { KeyRound, Shield, Eye, EyeOff } from "lucide-react";
 import { useEffect } from "react";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiPost } from "@/lib/api";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -54,24 +54,36 @@ const AdminLogin = () => {
     });
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    // Simulăm un delay mic (ca un apel real la backend)
-    setTimeout(() => {
-      if (email === "admin@belvedere.ro" && password === "admin123") {
-        sessionStorage.setItem("isAdmin", "true");
-        // Asigurăm că nu există sesiune de client activă
-        sessionStorage.removeItem("isClient");
-        sessionStorage.removeItem("clientName");
-        navigate("/admin");
-      } else {
-        setError("Email sau parolă incorectă. Încearcă din nou.");
-        setLoading(false);
+    try {
+      // Serverul verifică parola și trimite înapoi un token
+      const res = await apiPost<{
+        token: string;
+        user: { role: "client" | "admin" };
+      }>("/api/auth/login", { email, password });
+
+      if (res.user.role !== "admin") {
+        setError("Acest cont nu este de administrator.");
+        return;
       }
-    }, 600);
+
+      sessionStorage.setItem("token", res.token);
+      sessionStorage.setItem("isAdmin", "true");
+      // Asigurăm că nu există sesiune de client activă
+      sessionStorage.removeItem("isClient");
+      sessionStorage.removeItem("clientName");
+      navigate("/admin");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Autentificarea nu a reușit.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

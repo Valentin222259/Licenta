@@ -38,6 +38,7 @@ const AdminLayout = () => {
 
   const handleLogout = () => {
     sessionStorage.removeItem("isAdmin");
+    sessionStorage.removeItem("token");
     navigate("/admin/login");
   };
 
